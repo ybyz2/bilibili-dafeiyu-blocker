@@ -188,7 +188,9 @@ fetch / XHR → clone 响应 → JSON.parse → Filter.payload → 改过的 JSO
 
 ## 十一、界面要点
 
-三块 Shadow DOM 互不影响：`host`（主面板）、`subHost`（屏蔽词二级页）、`bHost`（横幅）。
+四块 Shadow DOM 互不影响：`host`（主面板）、`subHost`（屏蔽词二级页）、`bHost`（横幅）、`fabHost`（右下角设置悬浮按钮）。
+
+- **设置入口是页面右下角的悬浮按钮**（`fabHost`）。它挂在 `body` 下、`position:fixed`，不依赖 B站 自己的 DOM，也不受评论区重建牵连；点一下开 / 关主面板，齿轮图标随深色主题在 `dk` 态切换。脚本管理器的 `GM_registerMenuCommand('设置')` 仍保留作备选（Chrome 138+ / 脚本猫下常点不出来）。`tickDog` 每 2 秒顺手 `ensureFab()` 兜底，防 SPA 重排丢掉宿主。
 
 - **横幅右侧默认收起**（`showActs`）。收起用 `display:none` 而非摘节点 —— 摘了再插要重走 Shadow DOM 布局，
   而且 `bDel` / `bBlk` 的置灰状态、签名守卫还引用着它们。

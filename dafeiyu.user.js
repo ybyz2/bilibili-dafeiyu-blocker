@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         屏蔽大肥鱼
 // @namespace    dafeiyu
-// @version      1.6.1
+// @version      1.7.0
 // @description  屏蔽B站评论区里的大肥鱼（简繁通吃），并可批量删除 / 拉黑
 // @match        https://www.bilibili.com/*
 // @match        https://t.bilibili.com/*
@@ -2296,7 +2296,7 @@
    * ================================================================== */
 
   /* 主面板 / 二级页 / toast 的样式。只有一份，三个 shadow root 共用。 */
-  var CSS = ":host{all:initial}\n*{box-sizing:border-box;margin:0;padding:0}\n\n/* 主题变量 */\n.t{\n  --bg:rgba(252,251,249,.94);--bd:rgba(0,0,0,.07);--tx:#1f1f23;--dim:#8b8b94;\n  --sh:0 20px 48px -18px rgba(0,0,0,.34),0 2px 6px -2px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.9);\n  --hv:rgba(0,0,0,.05);--tg:rgba(0,0,0,.1);--line:rgba(0,0,0,.07)\n}\n.t.dk{\n  --bg:rgba(38,38,44,.94);--bd:rgba(255,255,255,.1);--tx:#f0f0f4;--dim:#9a9aa6;\n  --sh:0 20px 48px -18px rgba(0,0,0,.8),0 2px 6px -2px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07);\n  --hv:rgba(255,255,255,.09);--tg:rgba(255,255,255,.16);--line:rgba(255,255,255,.09)\n}\n\n/* 面板 */\n.p{position:fixed;top:78px;right:18px;z-index:2147483600;width:300px;\nmax-height:calc(100vh - 96px);display:flex;flex-direction:column;\npadding:20px 20px 14px;border-radius:20px;\nbackground:var(--bg);\nbackdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);\nborder:1px solid var(--bd);box-shadow:var(--sh);\nfont-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"HarmonyOS Sans SC\",\"Microsoft YaHei\",sans-serif;\n-webkit-font-smoothing:antialiased;\ntransform-origin:top right;animation:pop .18s cubic-bezier(.2,.9,.3,1)}\n@keyframes pop{from{opacity:0;transform:scale(.93) translateY(-6px)}to{opacity:1;transform:none}}\n\n/* 关闭 */\n.x{position:absolute;top:13px;right:14px;width:26px;height:26px;\ndisplay:flex;align-items:center;justify-content:center;\nfont-size:19px;line-height:1;color:var(--dim);cursor:pointer;border-radius:8px;\ntransition:background .14s,color .14s;user-select:none}\n.x:hover{background:var(--hv);color:var(--tx)}\n\n/* 分组标题 */\n.g{font-size:11.5px;font-weight:600;color:var(--dim);letter-spacing:.1em;\npadding:16px 8px 7px}\n.g:first-of-type{padding-top:2px}\n\n/* 选项 */\n.o{font-size:16px;line-height:1.2;color:var(--tx);padding:12px 14px;border-radius:11px;cursor:pointer;\ntransition:background .14s,color .14s,transform .1s}\n.o:hover{background:var(--hv)}\n.o:active{transform:scale(.985)}\n.o.on{background:#fb7299;color:#fff;font-weight:600;\nbox-shadow:0 4px 14px -4px rgba(251,114,153,.7)}\n\n/* 开关行 */\n.s{display:flex;align-items:center;justify-content:space-between;\nfont-size:15px;color:var(--tx);\npadding:16px 8px 8px;margin-top:10px;border-top:1px solid var(--line)}\n.sw{width:42px;height:24px;border-radius:12px;background:var(--tg);position:relative;cursor:pointer;\ntransition:background .2s;flex:none}\n.sw.on{background:#fb7299}\n.sw:after{content:\"\";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;\nbackground:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s cubic-bezier(.3,1.2,.5,1)}\n.sw.on:after{left:21px}\n\n/* 评论区那行字 */\n.b{display:inline-block;padding:12px 22px;margin:6px 0 20px;border-radius:12px;\nfont-size:16px;line-height:1.4;letter-spacing:.01em;user-select:none;font-weight:600;\nfont-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"HarmonyOS Sans SC\",\"Microsoft YaHei\",sans-serif;\n-webkit-font-smoothing:antialiased;\ncolor:#59616d;background:rgba(0,0,0,.055);\nborder:1px solid rgba(0,0,0,.055)}\n\n/* 气泡：已加的屏蔽词 */\n/* 词多了要能滚，否则面板会顶穿屏幕、保存按钮点不到。\n   只有真的溢出时才加 .more 显示底部渐隐，短列表不加，免得把内容淡掉 */\n.ws{display:flex;flex-wrap:wrap;gap:7px;padding:2px 6px 10px;min-height:8px;\nmax-height:min(46vh,340px);overflow-y:auto;overscroll-behavior:contain}\n.ws:empty{display:none}\n.ws.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);\nmask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}\n/* 滚动条做得轻一点，别抢视觉 */\n.ws::-webkit-scrollbar{width:6px}\n.ws::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}\n.ws::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.28)}\n.ws::-webkit-scrollbar-track{background:transparent}\n.dk .ws::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}\n.dk .ws::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.34)}\n.w{display:inline-flex;align-items:center;gap:5px;\nmax-width:100%;padding:6px 6px 6px 11px;border-radius:9px;\nfont-size:13.5px;line-height:1.25;color:var(--tx);\nbackground:rgba(251,114,153,.12);\nborder:1px solid rgba(251,114,153,.3);\nword-break:break-all;animation:tin .16s cubic-bezier(.2,.9,.3,1)}\n@keyframes tin{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}\n.w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.w i{flex:none;width:17px;height:17px;display:flex;align-items:center;justify-content:center;\nfont-style:normal;font-size:13px;line-height:1;border-radius:5px;cursor:pointer;\ncolor:#fb7299;opacity:.75;transition:background .14s,opacity .14s}\n.w i:hover{background:rgba(251,114,153,.2);opacity:1}\n.w.dk{background:rgba(251,114,153,.16);border-color:rgba(251,114,153,.34)}\n\n/* 输入行：输入框 + 确定 */\n.r{display:flex;gap:8px;padding:2px 6px 4px}\n.in{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:10px;\nfont-size:14.5px;font-family:inherit;color:var(--tx);\nbackground:var(--hv);border:1px solid var(--bd);outline:none;\ntransition:border-color .14s,background .14s}\n.in::placeholder{color:var(--dim)}\n.in:focus{border-color:rgba(251,114,153,.55);background:var(--tg)}\n.btn{flex:none;height:38px;padding:0 15px;border-radius:10px;\nfont-size:14.5px;font-weight:600;line-height:38px;cursor:pointer;\ncolor:var(--tx);background:var(--hv);border:1px solid var(--bd);\ntransition:background .14s,opacity .14s,transform .1s}\n.btn:hover{background:var(--tg)}\n.btn:active{transform:scale(.97)}\n.btn.pri{color:#fff;background:#fb7299;border-color:#fb7299;\nbox-shadow:0 4px 14px -6px rgba(251,114,153,.8)}\n.btn.pri:hover{background:#fa5c8b}\n\n\n/* 内容区：两页共用，内容长了自己滚；页签和底部按钮固定 */\n.p>.bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}\n.p>.bd::-webkit-scrollbar{width:6px}\n.p>.bd::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}\n.dk .p>.bd::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}\n.p>.nav,.p>.f,.p>.x{flex:none}\n\n/* 底部操作区 */\n.f{display:flex;justify-content:flex-end;gap:8px;\npadding:14px 6px 2px;margin-top:8px;border-top:1px solid var(--line)}\n\n\n.tip{font-size:12px;line-height:1.5;color:var(--dim);padding:8px 6px 0}\n\n/* 保存成功提示：贴在面板上方出现，位置由 JS 算 */\n.toast{position:fixed;z-index:2147483647;padding:11px 22px;border-radius:12px;\nmax-width:min(360px,80vw);\nfont-size:14.5px;font-weight:600;line-height:1.35;\nbackground:rgba(38,38,44,.94);color:#fff;\nborder:1px solid rgba(255,255,255,.14);\nbox-shadow:0 16px 40px -14px rgba(0,0,0,.6);\nopacity:0;pointer-events:none;\ntransform:translateY(6px);\ntransition:opacity .2s ease,transform .2s cubic-bezier(.2,.9,.3,1)}\n.toast.on{opacity:1;transform:translateY(0)}\n.toast.dk{background:rgba(252,251,249,.96);color:#1f1f23;\nborder:1px solid rgba(0,0,0,.08)}\n/* ===== 1.4 新增：导航 / 操作页 / 风险提示 ===== */\n\n/* 顶部导航：两个页签 */\n.nav{display:flex;gap:6px;padding:0 2px 6px}\n.nv{flex:1;text-align:center;font-size:13.5px;padding:8px 0;border-radius:9px;\ncursor:pointer;color:var(--dim);transition:background .14s,color .14s;user-select:none}\n.nv:hover{background:var(--hv)}\n.nv.on{background:var(--hv);color:var(--tx);font-weight:600}\n\n/* 操作页里的条目：标题 + 一句说明 */\n.op{padding:11px 12px;border-radius:11px;cursor:pointer;\ntransition:background .14s,transform .1s}\n.op:hover{background:var(--hv)}\n.op:active{transform:scale(.99)}\n.op.off{opacity:.45;cursor:default}\n.op.off:hover{background:transparent}\n.op .t1{font-size:15px;line-height:1.3;color:var(--tx);display:flex;\nalign-items:center;justify-content:space-between;gap:8px}\n.op .t2{font-size:12px;line-height:1.5;color:var(--dim);margin-top:4px}\n.op .cnt{font-size:12px;font-weight:600;color:#fb7299;background:rgba(251,114,153,.13);\npadding:2px 8px;border-radius:20px;flex:none}\n\n/* 危险条目：删除 / 拉黑 */\n.op.dg .t1{color:#e0324f}\n.t.dk .op.dg .t1{color:#ff7b8f}\n\n/* 关键词误判警告：操作页顶部那一块，比 risk 更醒目 */\n.warn{font-size:12px;line-height:1.6;font-weight:700;color:#fff;\nbackground:#e0324f;border-radius:10px;padding:12px 14px;margin:2px 2px 8px}\n.t.dk .warn{background:#c72a44;color:#fff}\n\n/* 风险提示块 */\n.risk{font-size:12px;line-height:1.6;color:#c2334d;\nbackground:rgba(251,114,153,.09);border:1px solid rgba(251,114,153,.22);\nborder-radius:10px;padding:9px 11px;margin:4px 2px 0}\n.t.dk .risk{color:#ff8fa0;background:rgba(251,114,153,.13);border-color:rgba(251,114,153,.3)}\n.risk b{font-weight:600}\n\n/* 进度 */\n.pg{height:6px;border-radius:3px;background:var(--tg);overflow:hidden;margin:10px 2px 6px}\n.pg i{display:block;height:100%;width:0;background:#fb7299;border-radius:3px;\ntransition:width .25s ease}\n.pgn{font-size:12px;color:var(--dim);padding:0 2px;display:flex;\njustify-content:space-between;gap:8px}\n.pgn b{color:var(--tx);font-weight:600}\n\n/* 小号列表（黑名单） */\n.sc{padding:2px 2px 0}\n.sc::-webkit-scrollbar{width:6px}\n.sc::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}\n.dk .sc::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}\n.li{display:flex;align-items:center;justify-content:space-between;gap:10px;\nfont-size:13px;color:var(--tx);padding:8px 8px;border-radius:8px}\n.li:hover{background:var(--hv)}\n.li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.li .mid{font-size:11px;color:var(--dim);flex:none;font-variant-numeric:tabular-nums}\n\n/* 空状态 */\n.empty{font-size:12.5px;color:var(--dim);text-align:center;padding:20px 8px;line-height:1.6}\n\n/* 危险确认：主按钮换成红 */\n.btn.dg{color:#fff;background:#e0324f;border-color:#e0324f;\nbox-shadow:0 4px 14px -6px rgba(224,50,79,.8)}\n.btn.dg:hover{background:#c72a44}\n.btn.gh{background:transparent}\n\n/* 两按钮并排 */\n.f2{display:flex;gap:8px;padding:14px 2px 2px;margin-top:8px;border-top:1px solid var(--line)}\n.f2 .btn{flex:1;text-align:center;padding:0}\n";
+  var CSS = ":host{all:initial}\n*{box-sizing:border-box;margin:0;padding:0}\n\n/* 主题变量 */\n.t{\n  --bg:rgba(252,251,249,.94);--bd:rgba(0,0,0,.07);--tx:#1f1f23;--dim:#8b8b94;\n  --sh:0 20px 48px -18px rgba(0,0,0,.34),0 2px 6px -2px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.9);\n  --hv:rgba(0,0,0,.05);--tg:rgba(0,0,0,.1);--line:rgba(0,0,0,.07)\n}\n.t.dk{\n  --bg:rgba(38,38,44,.94);--bd:rgba(255,255,255,.1);--tx:#f0f0f4;--dim:#9a9aa6;\n  --sh:0 20px 48px -18px rgba(0,0,0,.8),0 2px 6px -2px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07);\n  --hv:rgba(255,255,255,.09);--tg:rgba(255,255,255,.16);--line:rgba(255,255,255,.09)\n}\n\n/* 面板 */\n.p{position:fixed;top:78px;right:18px;z-index:2147483600;width:300px;\nmax-height:calc(100vh - 96px);display:flex;flex-direction:column;\npadding:20px 20px 14px;border-radius:20px;\nbackground:var(--bg);\nbackdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);\nborder:1px solid var(--bd);box-shadow:var(--sh);\nfont-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"HarmonyOS Sans SC\",\"Microsoft YaHei\",sans-serif;\n-webkit-font-smoothing:antialiased;\ntransform-origin:top right;animation:pop .18s cubic-bezier(.2,.9,.3,1)}\n@keyframes pop{from{opacity:0;transform:scale(.93) translateY(-6px)}to{opacity:1;transform:none}}\n\n/* 关闭 */\n.x{position:absolute;top:13px;right:14px;width:26px;height:26px;\ndisplay:flex;align-items:center;justify-content:center;\nfont-size:19px;line-height:1;color:var(--dim);cursor:pointer;border-radius:8px;\ntransition:background .14s,color .14s;user-select:none}\n.x:hover{background:var(--hv);color:var(--tx)}\n\n/* 分组标题 */\n.g{font-size:11.5px;font-weight:600;color:var(--dim);letter-spacing:.1em;\npadding:16px 8px 7px}\n.g:first-of-type{padding-top:2px}\n\n/* 选项 */\n.o{font-size:16px;line-height:1.2;color:var(--tx);padding:12px 14px;border-radius:11px;cursor:pointer;\ntransition:background .14s,color .14s,transform .1s}\n.o:hover{background:var(--hv)}\n.o:active{transform:scale(.985)}\n.o.on{background:#fb7299;color:#fff;font-weight:600;\nbox-shadow:0 4px 14px -4px rgba(251,114,153,.7)}\n\n/* 开关行 */\n.s{display:flex;align-items:center;justify-content:space-between;\nfont-size:15px;color:var(--tx);\npadding:16px 8px 8px;margin-top:10px;border-top:1px solid var(--line)}\n.sw{width:42px;height:24px;border-radius:12px;background:var(--tg);position:relative;cursor:pointer;\ntransition:background .2s;flex:none}\n.sw.on{background:#fb7299}\n.sw:after{content:\"\";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;\nbackground:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s cubic-bezier(.3,1.2,.5,1)}\n.sw.on:after{left:21px}\n\n/* 评论区那行字 */\n.b{display:inline-block;padding:12px 22px;margin:6px 0 20px;border-radius:12px;\nfont-size:16px;line-height:1.4;letter-spacing:.01em;user-select:none;font-weight:600;\nfont-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"HarmonyOS Sans SC\",\"Microsoft YaHei\",sans-serif;\n-webkit-font-smoothing:antialiased;\ncolor:#59616d;background:rgba(0,0,0,.055);\nborder:1px solid rgba(0,0,0,.055)}\n\n/* 气泡：已加的屏蔽词 */\n/* 词多了要能滚，否则面板会顶穿屏幕、保存按钮点不到。\n   只有真的溢出时才加 .more 显示底部渐隐，短列表不加，免得把内容淡掉 */\n.ws{display:flex;flex-wrap:wrap;gap:7px;padding:2px 6px 10px;min-height:8px;\nmax-height:min(46vh,340px);overflow-y:auto;overscroll-behavior:contain}\n.ws:empty{display:none}\n.ws.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%);\nmask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent 100%)}\n/* 滚动条做得轻一点，别抢视觉 */\n.ws::-webkit-scrollbar{width:6px}\n.ws::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}\n.ws::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.28)}\n.ws::-webkit-scrollbar-track{background:transparent}\n.dk .ws::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}\n.dk .ws::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.34)}\n.w{display:inline-flex;align-items:center;gap:5px;\nmax-width:100%;padding:6px 6px 6px 11px;border-radius:9px;\nfont-size:13.5px;line-height:1.25;color:var(--tx);\nbackground:rgba(251,114,153,.12);\nborder:1px solid rgba(251,114,153,.3);\nword-break:break-all;animation:tin .16s cubic-bezier(.2,.9,.3,1)}\n@keyframes tin{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}\n.w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.w i{flex:none;width:17px;height:17px;display:flex;align-items:center;justify-content:center;\nfont-style:normal;font-size:13px;line-height:1;border-radius:5px;cursor:pointer;\ncolor:#fb7299;opacity:.75;transition:background .14s,opacity .14s}\n.w i:hover{background:rgba(251,114,153,.2);opacity:1}\n.w.dk{background:rgba(251,114,153,.16);border-color:rgba(251,114,153,.34)}\n\n/* 输入行：输入框 + 确定 */\n.r{display:flex;gap:8px;padding:2px 6px 4px}\n.in{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:10px;\nfont-size:14.5px;font-family:inherit;color:var(--tx);\nbackground:var(--hv);border:1px solid var(--bd);outline:none;\ntransition:border-color .14s,background .14s}\n.in::placeholder{color:var(--dim)}\n.in:focus{border-color:rgba(251,114,153,.55);background:var(--tg)}\n.btn{flex:none;height:38px;padding:0 15px;border-radius:10px;\nfont-size:14.5px;font-weight:600;line-height:38px;cursor:pointer;\ncolor:var(--tx);background:var(--hv);border:1px solid var(--bd);\ntransition:background .14s,opacity .14s,transform .1s}\n.btn:hover{background:var(--tg)}\n.btn:active{transform:scale(.97)}\n.btn.pri{color:#fff;background:#fb7299;border-color:#fb7299;\nbox-shadow:0 4px 14px -6px rgba(251,114,153,.8)}\n.btn.pri:hover{background:#fa5c8b}\n\n\n/* 内容区：两页共用，内容长了自己滚；页签和底部按钮固定 */\n.p>.bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}\n.p>.bd::-webkit-scrollbar{width:6px}\n.p>.bd::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}\n.dk .p>.bd::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}\n.p>.nav,.p>.f,.p>.x{flex:none}\n\n/* 底部操作区 */\n.f{display:flex;justify-content:flex-end;gap:8px;\npadding:14px 6px 2px;margin-top:8px;border-top:1px solid var(--line)}\n\n\n.tip{font-size:12px;line-height:1.5;color:var(--dim);padding:8px 6px 0}\n\n/* 保存成功提示：贴在面板上方出现，位置由 JS 算 */\n.toast{position:fixed;z-index:2147483647;padding:11px 22px;border-radius:12px;\nmax-width:min(360px,80vw);\nfont-size:14.5px;font-weight:600;line-height:1.35;\nbackground:rgba(38,38,44,.94);color:#fff;\nborder:1px solid rgba(255,255,255,.14);\nbox-shadow:0 16px 40px -14px rgba(0,0,0,.6);\nopacity:0;pointer-events:none;\ntransform:translateY(6px);\ntransition:opacity .2s ease,transform .2s cubic-bezier(.2,.9,.3,1)}\n.toast.on{opacity:1;transform:translateY(0)}\n.toast.dk{background:rgba(252,251,249,.96);color:#1f1f23;\nborder:1px solid rgba(0,0,0,.08)}\n/* ===== 1.4 新增：导航 / 操作页 / 风险提示 ===== */\n\n/* 顶部导航：两个页签 */\n.nav{display:flex;gap:6px;padding:0 2px 6px}\n.nv{flex:1;text-align:center;font-size:13.5px;padding:8px 0;border-radius:9px;\ncursor:pointer;color:var(--dim);transition:background .14s,color .14s;user-select:none}\n.nv:hover{background:var(--hv)}\n.nv.on{background:var(--hv);color:var(--tx);font-weight:600}\n\n/* 操作页里的条目：标题 + 一句说明 */\n.op{padding:11px 12px;border-radius:11px;cursor:pointer;\ntransition:background .14s,transform .1s}\n.op:hover{background:var(--hv)}\n.op:active{transform:scale(.99)}\n.op.off{opacity:.45;cursor:default}\n.op.off:hover{background:transparent}\n.op .t1{font-size:15px;line-height:1.3;color:var(--tx);display:flex;\nalign-items:center;justify-content:space-between;gap:8px}\n.op .t2{font-size:12px;line-height:1.5;color:var(--dim);margin-top:4px}\n.op .cnt{font-size:12px;font-weight:600;color:#fb7299;background:rgba(251,114,153,.13);\npadding:2px 8px;border-radius:20px;flex:none}\n\n/* 危险条目：删除 / 拉黑 */\n.op.dg .t1{color:#e0324f}\n.t.dk .op.dg .t1{color:#ff7b8f}\n\n/* 关键词误判警告：操作页顶部那一块，比 risk 更醒目 */\n.warn{font-size:12px;line-height:1.6;font-weight:700;color:#fff;\nbackground:#e0324f;border-radius:10px;padding:12px 14px;margin:2px 2px 8px}\n.t.dk .warn{background:#c72a44;color:#fff}\n\n/* 风险提示块 */\n.risk{font-size:12px;line-height:1.6;color:#c2334d;\nbackground:rgba(251,114,153,.09);border:1px solid rgba(251,114,153,.22);\nborder-radius:10px;padding:9px 11px;margin:4px 2px 0}\n.t.dk .risk{color:#ff8fa0;background:rgba(251,114,153,.13);border-color:rgba(251,114,153,.3)}\n.risk b{font-weight:600}\n\n/* 进度 */\n.pg{height:6px;border-radius:3px;background:var(--tg);overflow:hidden;margin:10px 2px 6px}\n.pg i{display:block;height:100%;width:0;background:#fb7299;border-radius:3px;\ntransition:width .25s ease}\n.pgn{font-size:12px;color:var(--dim);padding:0 2px;display:flex;\njustify-content:space-between;gap:8px}\n.pgn b{color:var(--tx);font-weight:600}\n\n/* 小号列表（黑名单） */\n.sc{padding:2px 2px 0}\n.sc::-webkit-scrollbar{width:6px}\n.sc::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}\n.dk .sc::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}\n.li{display:flex;align-items:center;justify-content:space-between;gap:10px;\nfont-size:13px;color:var(--tx);padding:8px 8px;border-radius:8px}\n.li:hover{background:var(--hv)}\n.li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.li .mid{font-size:11px;color:var(--dim);flex:none;font-variant-numeric:tabular-nums}\n\n/* 空状态 */\n.empty{font-size:12.5px;color:var(--dim);text-align:center;padding:20px 8px;line-height:1.6}\n\n/* 危险确认：主按钮换成红 */\n.btn.dg{color:#fff;background:#e0324f;border-color:#e0324f;\nbox-shadow:0 4px 14px -6px rgba(224,50,79,.8)}\n.btn.dg:hover{background:#c72a44}\n.btn.gh{background:transparent}\n\n/* 两按钮并排 */\n.f2{display:flex;gap:8px;padding:14px 2px 2px;margin-top:8px;border-top:1px solid var(--line)}\n.f2 .btn{flex:1;text-align:center;padding:0}\n/* 页面悬浮按钮：设置在 B站 页面右下角常驻，不依赖 B站 自己的 DOM */\n.fab{position:fixed;right:20px;bottom:96px;z-index:2147483500;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-user-select:none;background:rgba(252,251,249,.94);color:#1f1f23;border:1px solid rgba(0,0,0,.08);box-shadow:0 6px 20px -8px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);transition:transform .14s,background .14s,color .14s;font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Microsoft YaHei\",sans-serif}\n.fab:hover{transform:scale(1.06)}\n.fab:active{transform:scale(.96)}\n.fab.on{background:#1f1f23;color:#fff}\n.fab.dk{background:rgba(38,38,44,.94);color:#f0f0f4;border-color:rgba(255,255,255,.12);box-shadow:0 6px 20px -8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.07)}\n.fab.dk.on{background:#f0f0f4;color:#1f1f23}\n.fab svg{width:22px;height:22px;display:block}\n";
 
   /* 评论区顶部横幅的样式。它挂在 B站自己的 shadow 里，所以单独一份、全部 dfy- 前缀。 */
   var INJ_CSS =
@@ -2335,6 +2335,8 @@
     nameListEl: null, nameInputEl: null,
     toastHost: null, toastEl: null, toastTimer: 0,
     bHost: null, bBar: null, bDel: null, bBlk: null, bName: null, bWarn: null, bActs: null,
+    /* 页面右下角常驻的设置悬浮按钮 */
+    fabHost: null, fabEl: null,
     /* 「删除 / 拉黑」页 */
     tab: 'set',          /* 'set' 屏蔽设置 | 'act' 删除 / 拉黑 */
     actMode: 'confirm',  /* confirm / running / done / danger / list */
@@ -2381,6 +2383,71 @@
 
   function pageKind() { return Pure.pageKind(location); }
 
+  /* ---------- 页面悬浮按钮（设置入口） ---------- */
+
+  /*
+   * 设置入口不再只靠脚本管理器的右键菜单：那里在 Chrome 138+ / 脚本猫等
+   * 环境下经常点不出来，用户根本找不到。这里在 B站 页面右下角常驻一个
+   * 独立 Shadow DOM 的悬浮按钮，点一下开 / 关主面板 —— 不依赖 B站 自己的
+   * DOM 结构，也不受它重建评论区的牵连。
+   *
+   * 用 innerHTML 拼齿轮图标：不引外部图标库，单文件自足。
+   */
+  var FAB_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="3"/>' +
+    '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 ' +
+    '1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83' +
+    'l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82' +
+    'l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 ' +
+    '1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09' +
+    'a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+
+  function buildFab() {
+    if (UIState.fabHost) return;
+    UIState.fabHost = el('div');
+    UIState.fabHost.style.cssText = 'all:initial';
+    var sh = UIState.fabHost.attachShadow({ mode: 'open' });
+    ensureStyleIn(sh);
+
+    var fab = el('div', 'fab');
+    fab.title = '屏蔽大肥鱼 · 设置';
+    fab.setAttribute('role', 'button');
+    fab.setAttribute('aria-label', '打开设置');
+    fab.innerHTML = FAB_ICON;
+    fab.onclick = togglePanel;
+    UIState.fabEl = fab;
+    sh.appendChild(fab);
+
+    (document.body || document.documentElement).appendChild(UIState.fabHost);
+    syncFab();
+  }
+
+  /* 确保按钮还在页面上（SPA 跳页 / B站 重排 body 后兜底） */
+  function ensureFab() {
+    if (!UIState.fabHost) buildFab();
+    else reattach(UIState.fabHost);
+    syncFab();
+  }
+
+  /* 按钮的「开没开 / 深色」两个态，只在这两件事变化时改 DOM */
+  function syncFab() {
+    var fab = UIState.fabEl;
+    if (!fab) return;
+    var open = !!(UIState.host && UIState.host.style.display !== 'none');
+    if (fab.classList.contains('on') !== open) fab.classList.toggle('on', open);
+    fab.setAttribute('aria-label', open ? '关闭设置' : '打开设置');
+    var dk = isDark();
+    if (fab.classList.contains('dk') !== dk) fab.classList.toggle('dk', dk);
+  }
+
+  /* 点悬浮按钮：面板开着就关，关着就开 —— 一个按钮当开关用 */
+  function togglePanel() {
+    if (UIState.host && UIState.host.style.display !== 'none') closePanel();
+    else openPanel();
+  }
+
   /* 关键词判定的固有局限，两处都要显式告诉用户 */
   var WARN_TEXT = '本插件根据关键词屏蔽，会出现误判。谨慎使用！';
 
@@ -2402,6 +2469,7 @@
 
   function syncTheme() {
     var dk = isDark();
+    if (UIState.fabEl) UIState.fabEl.classList.toggle('dk', dk);
     if (UIState.panel) applyTheme(UIState.panel);
     if (UIState.subPanel) applyTheme(UIState.subPanel);
     if (UIState.bBar) UIState.bBar.classList.toggle('dfy-dk', dk);
@@ -3173,10 +3241,12 @@
     if (UIState.subHost) UIState.subHost.style.display = 'none';
     UIState.host.style.display = 'block';
     drawPanel();
+    syncFab();
   }
 
   function closePanel() {
     if (UIState.host) UIState.host.style.display = 'none';
+    syncFab();
   }
 
   /* ---------- 评论区顶部横幅 ---------- */
@@ -3427,6 +3497,8 @@
 
   function tickDog() {
     UIState.dogTimer = 0;
+    /* 顺手兜底：B站 SPA 重排 / 子应用清 body 时把悬浮按钮补回去 */
+    ensureFab();
     if (!Config.showCount() && !Candidates.anyHit()) { watchDog(); return; }
     if (!bannerShown()) {
       UIState.mountTries = 0;          /* 重新给一次短窗口的密集重试 */
@@ -3446,6 +3518,9 @@
     toast: toast,
     openPanel: openPanel,
     closePanel: closePanel,
+    ensureFab: ensureFab,
+    togglePanel: togglePanel,
+    syncFab: syncFab,
     openSub: openSub,
     closeSub: closeSub,
     commitInput: commitInput,
@@ -3556,6 +3631,8 @@
   function boot() {
     UI.watchTheme();
     UI.watchDog();
+    /* 页面右下角的设置悬浮按钮：常驻，和评论区 / 脚本菜单都无关 */
+    UI.ensureFab();
     Net.fetchSelf(function () {
       /* 就绪前候选是「全部排除」的，这里把数字刷一遍 */
       Pool.bump();
